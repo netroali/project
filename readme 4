@@ -1,0 +1,57 @@
+import nltk
+from deep_translator import GoogleTranslator
+from nltk.corpus import wordnet
+
+# تحميل قاعدة بيانات المرادفات
+nltk.download('wordnet', quiet=True)
+nltk.download('omw-1.4', quiet=True)
+
+def get_synonyms(english_word):
+    synonyms = set()
+    for syn in wordnet.synsets(english_word):
+        for lemma in syn.lemmas():
+            clean_word = lemma.name().replace('_', ' ')
+            if clean_word.lower() != english_word.lower():
+                synonyms.add(clean_word)
+    return list(synonyms)[:6]
+
+def universal_translator(text, target_lang):
+    text = text.strip()
+    
+    # 1. الترجمة التلقائية من أي لغة إلى اللغة المطلوبة
+    translated = GoogleTranslator(source='auto', target=target_lang).translate(text)
+    print(f"\nالترجمة ({target_lang}): {translated}")
+    
+    # 2. جلب المرادفات (عبر تحويل الكلمة للإنجليزية كوسيط لاستخراج أدق المرادفات)
+    if len(text.split()) == 1:
+        en_word = GoogleTranslator(source='auto', target='en').translate(text)
+        en_synonyms = get_synonyms(en_word)
+        
+        if en_synonyms:
+            # ترجمة المرادفات إلى نفس اللغة الهدف التي اخترتها
+            target_synonyms = [
+                GoogleTranslator(source='en', target=target_lang).translate(s) 
+                for s in en_synonyms[:5]
+            ]
+            # إزالة التكرار والكلمة الأصلية المترجمة
+            unique_synonyms = [s for s in set(target_synonyms) if s.lower() != translated.lower()]
+            
+            if unique_synonyms:
+                print(f"مرادفات مقترحة ({target_lang}): {', '.join(unique_synonyms)}")
+
+# واجهة التشغيل
+print("=== المترجم العالمي الشامل مع المرادفات ===")
+print("أمثلة لرموز اللغات: ar (عربي)، en (إنجليزي)، fr (فرنسي)، es (إسباني)، de (ألماني)، tr (تركي)")
+
+while True:
+    target = input("\nأدخل رمز اللغة التي تريد الترجمة إليها (أو 'خروج' للإغلاق): ").strip().lower()
+    if target in ['خروج', 'exit']:
+        break
+        
+    user_text = input("أدخل الكلمة أو الجملة (بأي لغة): ")
+    if user_text.strip():
+        try:
+            universal_translator(user_text, target)
+        except Exception as e:
+            print(f"تأكد من صحة رمز اللغة أو اتصال الإنترنت. الخطأ: {e}")
+
