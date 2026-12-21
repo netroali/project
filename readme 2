@@ -1,0 +1,25 @@
+from deep_translator import GoogleTranslator
+
+def smart_translate(text):
+    # التحقق مما إذا كان النص يحتوي على حروف عربية
+    is_arabic = any('\u0600' <= char <= '\u06FF' for char in text)
+    
+    if is_arabic:
+        # الترجمة من العربية إلى الإنجليزية
+        translated = GoogleTranslator(source='ar', target='en').translate(text)
+    else:
+        # الترجمة من الإنجليزية إلى العربية
+        translated = GoogleTranslator(source='en', target='ar').translate(text)
+        
+    return translated
+
+# حلقة لتشغيل البرنامج بشكل مستمر
+print("مرحباً بك في المترجم الفوري (اكتب 'خروج' أو 'exit' للإغلاق)")
+while True:
+    user_input = input("\nأدخل الكلمة أو الجملة: ")
+    if user_input.lower() in ['خروج', 'exit']:
+        break
+    if user_input.strip():
+        result = smart_translate(user_input)
+        print(f"الترجمة: {result}")
+
