@@ -1,0 +1,106 @@
+import tkinter as tk
+from tkinter import ttk, messagebox
+import nltk
+from deep_translator import GoogleTranslator
+from nltk.corpus import wordnet
+
+# تحميل قاعدة بيانات المرادفات
+nltk.download('wordnet', quiet=True)
+nltk.download('omw-1.4', quiet=True)
+
+# قاموس اللغات المدعومة
+LANGUAGES = {
+    "العربية": "ar",
+    "الإنجليزية": "en",
+    "الفرنسية": "fr",
+    "الإسبانية": "es",
+    "الألمانية": "de",
+    "التركية": "tr",
+    "الإيطالية": "it",
+    "الروسية": "ru"
+}
+
+def get_synonyms(english_word):
+    synonyms = set()
+    for syn in wordnet.synsets(english_word):
+        for lemma in syn.lemmas():
+            clean_word = lemma.name().replace('_', ' ')
+            if clean_word.lower() != english_word.lower():
+                synonyms.add(clean_word)
+    return list(synonyms)[:6]
+
+def perform_translation():
+    text = input_box.get("1.0", tk.END).strip()
+    if not text:
+        messagebox.showwarning("تنبيه", "الرجاء إدخال كلمة أو جملة للترجمة.")
+        return
+
+    target_lang_name = lang_combo.get()
+    target_code = LANGUAGES.get(target_lang_name, "en")
+
+    try:
+        # 1. الترجمة الأساسية
+        translated = GoogleTranslator(source='auto', target=target_code).translate(text)
+        
+        result_box.config(state=tk.NORMAL)
+        result_box.delete("1.0", tk.END)
+        result_box.insert(tk.END, f"الترجمة:\n{translated}\n\n")
+
+        # 2. جلب المرادفات إذا كانت كلمة واحدة
+        if len(text.split()) == 1:
+            en_word = GoogleTranslator(source='auto', target='en').translate(text)
+            en_synonyms = get_synonyms(en_word)
+            if en_synonyms:
+                target_synonyms = [
+                    GoogleTranslator(source='en', target=target_code).translate(s)
+                    for s in en_synonyms[:5]
+                ]
+                unique_synonyms = [s for s in set(target_synonyms) if s.lower() != translated.lower()]
+                if unique_synonyms:
+                    result_box.insert(tk.END, f"المرادفات المقترحة:\n{', '.join(unique_synonyms)}")
+
+        result_box.config(state=tk.DISABLED)
+    except Exception as e:
+        messagebox.showerror("خطأ", f"تأكد من اتصالك بالإنترنت.\nالتفاصيل: {e}")
+
+# --- إعداد نافذة التطبيق باللون الأبيض والأزرق ---
+root = tk.Tk()
+root.title("المترجم الذكي الشامل")
+root.geometry("500x580")
+root.configure(bg="#FFFFFF")  # خلفية التطبيق من الداخل بيضاء بالكامل
+
+# العنوان العلوي
+header = tk.Label(
+    root, text="المترجم الفوري والمرادفات", font=("Arial", 18, "bold"),
+    bg="#FFFFFF", fg="#0056D2", pady=15
+)
+header.pack()
+
+# قسم اختيار اللغة
+lang_frame = tk.Frame(root, bg="#FFFFFF")
+lang_frame.pack(pady=5)
+
+tk.Label(lang_frame, text="ترجم إلى:", font=("Arial", 12), bg="#FFFFFF", fg="#333333").pack(side=tk.RIGHT, padx=5)
+lang_combo = ttk.Combobox(lang_frame, values=list(LANGUAGES.keys()), state="readonly", font=("Arial", 11), width=15)
+lang_combo.set("الإنجليزية")
+lang_combo.pack(side=tk.RIGHT)
+
+# مربع إدخال النص
+tk.Label(root, text="أدخل النص هنا (بأي لغة):", font=("Arial", 11, "bold"), bg="#FFFFFF", fg="#0056D2").pack(anchor="e", padx=30, pady=(15, 5))
+input_box = tk.Text(root, height=5, font=("Arial", 12), bg="#FFFFFF", fg="#000000", bd=2, relief="groove", padx=10, pady=10)
+input_box.pack(padx=30, fill=tk.X)
+
+# زر الترجمة الأزرق
+translate_btn = tk.Button(
+    root, text="ترجمة واستخراج المرادفات", font=("Arial", 13, "bold"),
+    bg="#0056D2", fg="#FFFFFF", activebackground="#0041A3", activeforeground="#FFFFFF",
+    bd=0, pady=10, cursor="hand2", command=perform_translation
+)
+translate_btn.pack(padx=30, pady=20, fill=tk.X)
+
+# مربع عرض النتيجة والمرادفات
+tk.Label(root, text="النتيجة والمرادفات:", font=("Arial", 11, "bold"), bg="#FFFFFF", fg="#0056D2").pack(anchor="e", padx=30, pady=(5, 5))
+result_box = tk.Text(root, height=8, font=("Arial", 12), bg="#F8FAFC", fg="#000000", bd=2, relief="groove", padx=10, pady=10, state=tk.DISABLED)
+result_box.pack(padx=30, fill=tk.X)
+
+root.mainloop()
