@@ -1,0 +1,59 @@
+import nltk
+from deep_translator import GoogleTranslator
+from nltk.corpus import wordnet
+
+# تحميل قاعدة بيانات المرادفات (تُحمّل مرة واحدة فقط عند أول تشغيل)
+nltk.download('wordnet', quiet=True)
+nltk.download('omw-1.4', quiet=True)
+
+def get_english_synonyms(word):
+    synonyms = set()
+    for syn in wordnet.synsets(word):
+        for lemma in syn.lemmas():
+            # تنظيف الكلمة واستبدال الشرطة السفلية بمسافة
+            clean_word = lemma.name().replace('_', ' ')
+            if clean_word.lower() != word.lower():
+                synonyms.add(clean_word)
+    return list(synonyms)[:6]  # إرجاع أهم 6 مرادفات
+
+def translate_with_synonyms(text):
+    text = text.strip()
+    is_arabic = any('\u0600' <= char <= '\u06FF' for char in text)
+    
+    if is_arabic:
+        # 1. الترجمة من العربية إلى الإنجليزية
+        translated = GoogleTranslator(source='ar', target='en').translate(text)
+        print(f"\nالترجمة الإنجليزية: {translated}")
+        
+        # 2. جلب المرادفات للكلمة الإنجليزية المترجمة (إذا كانت كلمة واحدة)
+        if len(translated.split()) == 1:
+            en_synonyms = get_english_synonyms(translated)
+            if en_synonyms:
+                print(f"مرادفات بالإنجليزية: {', '.join(en_synonyms)}")
+                # ترجمة المرادفات للعربية لإثراء النتيجة
+                ar_synonyms = [GoogleTranslator(source='en', target='ar').translate(s) for s in en_synonyms[:4]]
+                print(f"مرادفات مقترحة بالعربية: {', '.join(set(ar_synonyms))}")
+    else:
+        # 1. الترجمة من الإنجليزية إلى العربية
+        translated = GoogleTranslator(source='en', target='ar').translate(text)
+        print(f"\nالترجمة العربية: {translated}")
+        
+        # 2. جلب المرادفات للكلمة الإنجليزية الأصلية
+        if len(text.split()) == 1:
+            en_synonyms = get_english_synonyms(text)
+            if en_synonyms:
+                print(f"مرادفات بالإنجليزية: {', '.join(en_synonyms)}")
+                ar_synonyms = [GoogleTranslator(source='en', target='ar').translate(s) for s in en_synonyms[:4]]
+                print(f"معانٍ ومرادفات أخرى بالعربية: {', '.join(set(ar_synonyms))}")
+
+# واجهة التشغيل في الطرفية
+print("=== المترجم الذكي مع المرادفات (اكتب 'خروج' للإغلاق) ===")
+while True:
+    user_input = input("\nأدخل الكلمة أو الجملة: ")
+    if user_input.lower() in ['خروج', 'exit']:
+        break
+    if user_input.strip():
+        try:
+            translate_with_synonyms(user_input)
+        except Exception as e:
+            print(f"حدث خطأ في الاتصال: {e}")
